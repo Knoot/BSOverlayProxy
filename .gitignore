@@ -1,0 +1,8 @@
+Directory.Build.props
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.pdb
+*.zip

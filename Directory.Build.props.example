@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup>
+    <BeatSaberDir>PATH_TO_BEAT_SABER</BeatSaberDir>
+    <GameDirectory>$(BeatSaberDir)</GameDirectory>
+  </PropertyGroup>
+</Project>

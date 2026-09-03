@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nike4613/ModSaber-MetadataFileSchema/master/Schema.json",
+  "id": "BSOverlayProxy",
+  "name": "BSOverlayProxy",
+  "author": "Knoot",
+  "version": "0.1.0",
+  "description": "Provides an allowlisted local HTTP proxy for Beat Saber overlays.",
+  "gameVersion": "1.40.8",
+  "dependsOn": {
+    "BSIPA": "^4.3.6",
+    "websocket-sharp": "^1.0.4"
+  }
+}
