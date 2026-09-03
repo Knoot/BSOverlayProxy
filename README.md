@@ -6,6 +6,8 @@ A small Beat Saber mod that exposes only an allowlisted loopback HTTP proxy for 
 
 `GET http://127.0.0.1:29470/BSOverlayProxy/v1/proxy?url={percent-encoded HTTPS URL}`
 
+The port defaults to `29470` and can be changed from the BS Overlay Proxy tile in the Mods menu. Press **Save** to restart the listener on the new port and persist it.
+
 Allowed upstream hosts:
 
 - `api.beatleader.com`

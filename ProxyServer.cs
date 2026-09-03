@@ -9,20 +9,36 @@ namespace BSOverlayProxy
     internal sealed class ProxyServer : IDisposable
     {
         internal const string Host = "127.0.0.1";
-        internal const int Port = 29470;
+        internal const int DefaultPort = 29470;
         internal const string ProxyPath = "/BSOverlayProxy/v1/proxy";
 
-        private readonly HttpServer _server = new(IPAddress.Loopback, Port);
+        private readonly HttpServer _server;
         private readonly SystemHttpDataClient _httpClient = new();
         private readonly ProxyUrlPolicy _urlPolicy = new();
         private readonly ProxyCacheService _proxy;
 
-        internal ProxyServer()
+        internal int Port { get; }
+
+        internal ProxyServer(int port)
         {
+            if (port < 1 || port > 65535) throw new ArgumentOutOfRangeException(nameof(port));
+            Port = port;
+            _server = new HttpServer(IPAddress.Loopback, port);
             _proxy = new ProxyCacheService(_urlPolicy, _httpClient);
             _server.OnGet += HandleGet;
             _server.OnOptions += HandleOptions;
-            _server.Start();
+            try
+            {
+                _server.Start();
+            }
+            catch
+            {
+                _server.OnGet -= HandleGet;
+                _server.OnOptions -= HandleOptions;
+                _proxy.Dispose();
+                _httpClient.Dispose();
+                throw;
+            }
         }
 
         private void HandleGet(object sender, HttpRequestEventArgs args)
