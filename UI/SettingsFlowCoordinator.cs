@@ -11,7 +11,7 @@ namespace BSOverlayProxy.UI
         {
             SetTitle("BS Overlay Proxy");
             showBackButton = true;
-            _view ??= BeatSaberUI.CreateViewController<SettingsViewController>();
+            if (_view == null) _view = BeatSaberUI.CreateViewController<SettingsViewController>();
             ProvideInitialViewControllers(_view);
             _view.Activated();
         }

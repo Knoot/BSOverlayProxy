@@ -5,4 +5,5 @@ obj/
 *.user
 *.suo
 *.pdb
+# Generated release archives (all versions and locations)
 *.zip

@@ -3,7 +3,7 @@
   "id": "BSOverlayProxy",
   "name": "BS Overlay Proxy",
   "author": "Knoot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Provides an allowlisted local HTTP proxy for Beat Saber overlays.",
   "gameVersion": "1.40.8",
   "dependsOn": {

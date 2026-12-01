@@ -23,6 +23,14 @@ Port `29470` is separate from the BSDataPuller WebSocket port `2946`, so the pro
 
 ## Building
 
+Supported build targets: Beat Saber 1.40.8 (default) and 1.44.1. To build for 1.44.1 with its own manifest and output directory:
+
+```powershell
+dotnet build -c Release -p:TargetGameVersion=1.44.1 -p:BeatSaberDir="X:\BSManager\BSInstances\1.44.1" -p:DisableCopyToGame=true
+```
+
+The resulting DLL is `bin/Release/1.44.1/net48/BSOverlayProxy.dll`.
+
 Requirements:
 
 - .NET SDK with .NET Framework 4.8 build support;

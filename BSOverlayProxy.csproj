@@ -11,6 +11,8 @@
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
     <BSMTProjectType>BSIPA</BSMTProjectType>
     <ManifestPath>manifest.json</ManifestPath>
+    <ManifestPath Condition="'$(TargetGameVersion)' == '1.44.1'">manifest.1.44.1.json</ManifestPath>
+    <OutputPath Condition="'$(TargetGameVersion)' == '1.44.1'">bin\$(Configuration)\1.44.1\</OutputPath>
   </PropertyGroup>
 
   <ItemGroup>
@@ -54,7 +56,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="manifest.json" />
+    <EmbeddedResource Include="$(ManifestPath)" LogicalName="BSOverlayProxy.manifest.json" />
     <EmbeddedResource Include="UI\SettingsView.bsml" />
   </ItemGroup>
 
@@ -65,4 +67,9 @@
     </PackageReference>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
+  <Target Name="CopyReleaseZipToProjectRoot" AfterTargets="BSMT_ZipRelease"
+          Condition="'$(DisableZipRelease)' != 'True' AND '$(Configuration)' == 'Release'">
+    <Copy SourceFiles="$(ZipDestinationFile)"
+          DestinationFiles="$(MSBuildProjectDirectory)\$(AssemblyName)-$(PluginVersion)-$(GameVersion).zip" />
+  </Target>
 </Project>
