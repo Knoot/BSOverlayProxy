@@ -11,11 +11,13 @@ namespace BSOverlayProxy
         internal const string Host = "127.0.0.1";
         internal const int DefaultPort = 29470;
         internal const string ProxyPath = "/BSOverlayProxy/v1/proxy";
+        internal const string ImagePath = "/BSOverlayProxy/v1/image";
 
         private readonly HttpServer _server;
         private readonly SystemHttpDataClient _httpClient = new();
         private readonly ProxyUrlPolicy _urlPolicy = new();
         private readonly ProxyCacheService _proxy;
+        private readonly ImageProxy _images = new();
 
         internal int Port { get; }
 
@@ -37,6 +39,7 @@ namespace BSOverlayProxy
                 _server.OnOptions -= HandleOptions;
                 _proxy.Dispose();
                 _httpClient.Dispose();
+                _images.Dispose();
                 throw;
             }
         }
@@ -46,6 +49,18 @@ namespace BSOverlayProxy
             try
             {
                 string? rawUrl = args.Request.QueryString["url"];
+                if (!IsLocalHost(args))
+                {
+                    WriteResponse(args, 403, "application/json", "{\"error\":\"invalid_host\"}");
+                    return;
+                }
+
+                if (IsImagePath(args))
+                {
+                    HandleImage(args, rawUrl);
+                    return;
+                }
+
                 if (!IsProxyPath(args) || args.Request.QueryString.Count != 1 ||
                     !_urlPolicy.TryResolve(rawUrl, out _))
                 {
@@ -70,9 +85,30 @@ namespace BSOverlayProxy
             }
         }
 
-        private static void HandleOptions(object sender, HttpRequestEventArgs args)
+        private void HandleImage(HttpRequestEventArgs args, string? rawUrl)
         {
-            if (!IsProxyPath(args))
+            if (args.Request.QueryString.Count != 1 || !ImageProxy.TryResolve(rawUrl, out Uri upstream))
+            {
+                WriteResponse(args, 404, "application/json", "{\"error\":\"not_found\"}");
+                return;
+            }
+
+            ImageProxy.ImageResponse? image = _images.GetAsync(upstream).GetAwaiter().GetResult();
+            if (image == null)
+            {
+                args.Response.Headers["Retry-After"] = "5";
+                WriteResponse(args, 429, "application/json", "{\"error\":\"image_limit\"}");
+                return;
+            }
+
+            args.Response.Headers["Cache-Control"] = "private, max-age=900";
+            args.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            WriteBytes(args, 200, image.ContentType, image.Body);
+        }
+
+        private void HandleOptions(object sender, HttpRequestEventArgs args)
+        {
+            if (!IsLocalHost(args) || (!IsProxyPath(args) && !IsImagePath(args)))
             {
                 WriteResponse(args, 404, "application/json", "{\"error\":\"not_found\"}");
                 return;
@@ -87,12 +123,28 @@ namespace BSOverlayProxy
         private static bool IsProxyPath(HttpRequestEventArgs args) =>
             string.Equals(args.Request.Url?.AbsolutePath, ProxyPath, StringComparison.OrdinalIgnoreCase);
 
+        private static bool IsImagePath(HttpRequestEventArgs args) =>
+            string.Equals(args.Request.Url?.AbsolutePath, ImagePath, StringComparison.OrdinalIgnoreCase);
+
+        private bool IsLocalHost(HttpRequestEventArgs args)
+        {
+            string? host = args.Request.Headers["Host"];
+            return string.Equals(host, $"127.0.0.1:{Port}", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(host, $"localhost:{Port}", StringComparison.OrdinalIgnoreCase) ||
+                (Port == 80 && (string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)));
+        }
+
         private static void WriteResponse(HttpRequestEventArgs args, int statusCode, string contentType, string content)
         {
-            byte[] body = Encoding.UTF8.GetBytes(content);
+            args.Response.ContentEncoding = Encoding.UTF8;
+            WriteBytes(args, statusCode, contentType, Encoding.UTF8.GetBytes(content));
+        }
+
+        private static void WriteBytes(HttpRequestEventArgs args, int statusCode, string contentType, byte[] body)
+        {
             args.Response.StatusCode = statusCode;
             args.Response.ContentType = contentType;
-            args.Response.ContentEncoding = Encoding.UTF8;
             args.Response.ContentLength64 = body.LongLength;
             args.Response.Headers["Access-Control-Allow-Origin"] = "*";
             args.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
@@ -106,6 +158,7 @@ namespace BSOverlayProxy
             _server.Stop();
             _proxy.Dispose();
             _httpClient.Dispose();
+            _images.Dispose();
         }
     }
 }

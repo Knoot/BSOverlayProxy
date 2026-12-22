@@ -21,6 +21,18 @@ The proxy performs anonymous requests. Authenticated endpoints such as BeatLeade
 
 Port `29470` is separate from the BSDataPuller WebSocket port `2946`, so the proxy can run alongside existing data-provider mods.
 
+## Image endpoint
+
+`GET http://127.0.0.1:29470/BSOverlayProxy/v1/image?url={percent-encoded HTTPS URL}`
+
+The image endpoint accepts only explicitly allowlisted CDN hosts for BeatLeader, ScoreSaber, BeatSaver and Steam avatars. PNG, JPEG, WebP and GIF are returned as binary data after checking their content type and signature. Redirect destinations are checked against the same allowlist (up to three redirects); cookies and default credentials are disabled. The image limit is 5 MiB, the download timeout is 10 seconds, and at most two concurrent image downloads and 60 upstream image downloads per minute are admitted. Images are cached for 15 minutes with a 24 MiB / 64-entry limit. All requests must use a loopback Host header. Public API samples on 2026-12-22 returned image URLs at cdn.assets.beatleader.com, cdn.scoresaber.com and cfcdn.beatsaver.com; the endpoint also supports the other explicitly listed CDN hostnames (see ImageProxy.cs). An isolated HTTP-server check on the same date returned 200 for all three observed CDN hosts with byte-for-byte SHA-256 equality to the upstream images. The existing JSON route returned valid data; forbidden destinations and an unrecognized Host header were rejected. OBS and in-game acceptance remain separate checks.
+
+Configure the overlay's existing proxy prefix with the JSON endpoint followed by `?url=`. The overlay can derive the image endpoint from that prefix.
+
+## Offline image policy check
+
+After building, run `pwsh -NoProfile -File tests/Test-ImagePolicy.ps1` from the repository root. It checks accepted and rejected URLs and image signatures without contacting a remote service.
+
 ## Building
 
 Supported build targets: Beat Saber 1.40.8 (default) and 1.44.1. To build for 1.44.1 with its own manifest and output directory:

@@ -16,8 +16,8 @@ namespace BSOverlayProxy.Core.Proxy
         internal SystemHttpDataClient(int maxResponseBytes = 2 * 1024 * 1024)
         {
             _maxResponseBytes = maxResponseBytes;
-            _client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
-            _client.DefaultRequestHeaders.UserAgent.ParseAdd("BSOverlayProxy/0.1");
+            _client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseDefaultCredentials = false });
+            _client.DefaultRequestHeaders.UserAgent.ParseAdd("BSOverlayProxy/0.3.0");
         }
 
         public async Task<HttpDataResponse> GetAsync(Uri uri, CancellationToken cancellationToken)
